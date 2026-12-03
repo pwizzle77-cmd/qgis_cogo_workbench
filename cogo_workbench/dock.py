@@ -17,6 +17,7 @@ from qgis.PyQt.QtCore import QVariant
 from .engine import Course, bowditch, closure, format_bearing, inverse, number, traverse
 from .layers import boundary_geometry, line_layer, update_selected
 from .legal import parse_description, units_match
+from .i18n import tr
 
 
 HEADERS = ['Type', 'Direction', 'Distance / value', 'Radius', 'Measure', 'Turn', 'Bearing basis']
@@ -54,7 +55,7 @@ def _closed_ring(segments, gap):
 
 class CogoDock(QDockWidget):
     def __init__(self, iface):
-        super().__init__('COGO Workbench', iface.mainWindow())
+        super().__init__(tr('COGO Workbench'), iface.mainWindow())
         self._restoring = True
         self.setObjectName('CogoWorkbenchDock')
         self.iface = iface
@@ -71,86 +72,87 @@ class CogoDock(QDockWidget):
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setWidget(page)
-        self.tabs.addTab(scroll, 'Traverse')
+        self.tabs.addTab(scroll, tr('Traverse'))
         form = QFormLayout()
         self.crs = QgsProjectionSelectionWidget()
         self.crs.setCrs(QgsProject.instance().crs())
-        form.addRow('Working projected CRS', self.crs)
+        form.addRow(tr('Working projected CRS'), self.crs)
         self.units = QComboBox()
-        self.units.addItems(UNITS)
-        form.addRow('Record distance units', self.units)
+        for unit in UNITS:
+            self.units.addItem(tr(unit), unit)
+        form.addRow(tr('Record distance units'), self.units)
         self.scale = self.spin(1, 0.000001, 1000000, 10)
-        form.addRow('Grid / ground scale', self.scale)
+        form.addRow(tr('Grid / ground scale'), self.scale)
         self.offset = self.spin(0, -360, 360, 8)
-        form.addRow('Add to record azimuth (°)', self.offset)
+        form.addRow(tr('Add to record azimuth (°)'), self.offset)
         self.x, self.y = QLineEdit('0'), QLineEdit('0')
-        self.x.setAccessibleName('Start easting')
-        self.y.setAccessibleName('Start northing')
+        self.x.setAccessibleName(tr('Start easting'))
+        self.y.setAccessibleName(tr('Start northing'))
         coordinates = QHBoxLayout()
         coordinates.addWidget(self.x)
         coordinates.addWidget(self.y)
-        self.button(coordinates, 'Pick start', self.pick_start)
-        form.addRow('Start X / Y (CRS units)', coordinates)
+        self.button(coordinates, tr('Pick start'), self.pick_start)
+        form.addRow(tr('Start X / Y (CRS units)'), coordinates)
         self.target_x, self.target_y = QLineEdit(), QLineEdit()
-        self.target_x.setPlaceholderText('Blank = start X')
-        self.target_y.setPlaceholderText('Blank = start Y')
+        self.target_x.setPlaceholderText(tr('Blank = start X'))
+        self.target_y.setPlaceholderText(tr('Blank = start Y'))
         target = QHBoxLayout()
         target.addWidget(self.target_x)
         target.addWidget(self.target_y)
-        form.addRow('Closure target X / Y', target)
+        form.addRow(tr('Closure target X / Y'), target)
         self.tolerance = self.spin(0.01, 0.00000001, 1000000, 8)
-        form.addRow('Polygon closure tolerance (CRS units)', self.tolerance)
+        form.addRow(tr('Polygon closure tolerance (CRS units)'), self.tolerance)
         layout.addLayout(form)
-        hint = QLabel('Bearings: N45:30:00E or 135.5 (azimuth). Curves: enter radius,\n'
+        hint = QLabel(tr('Bearings: N45:30:00E or 135.5 (azimuth). Curves: enter radius,\n'
                       'Arc length, Chord length (minor arc), or Delta in degrees.\n'
-                      'Direction is the start tangent or chord bearing, as selected.')
+                      'Direction is the start tangent or chord bearing, as selected.'))
         hint.setWordWrap(True)
         layout.addWidget(hint)
         self.table = QTableWidget(0, len(HEADERS))
-        self.table.setHorizontalHeaderLabels(HEADERS)
+        self.table.setHorizontalHeaderLabels([tr(label) for label in HEADERS])
         self.table.setMinimumHeight(180)
-        self.table.setAccessibleName('Traverse courses')
+        self.table.setAccessibleName(tr('Traverse courses'))
         layout.addWidget(self.table)
         row = QHBoxLayout()
-        self.button(row, '+ Line', lambda: self.add_course())
-        self.button(row, '+ Curve', lambda: self.add_course(Course('Curve', '', '', '', 'Arc', 'R', 'Tangent')))
-        self.button(row, 'Remove', self.remove_rows)
-        self.button(row, 'Import CSV', self.import_csv)
-        self.button(row, 'Export CSV', self.export_csv)
+        self.button(row, tr('+ Line'), lambda: self.add_course())
+        self.button(row, tr('+ Curve'), lambda: self.add_course(Course('Curve', '', '', '', 'Arc', 'R', 'Tangent')))
+        self.button(row, tr('Remove'), self.remove_rows)
+        self.button(row, tr('Import CSV'), self.import_csv)
+        self.button(row, tr('Export CSV'), self.export_csv)
         layout.addLayout(row)
-        self.adjust = QCheckBox('Bowditch adjustment (straight courses only)')
+        self.adjust = QCheckBox(tr('Bowditch adjustment (straight courses only)'))
         layout.addWidget(self.adjust)
         self.report = QTextBrowser()
         self.report.setMinimumHeight(100)
         layout.addWidget(self.report)
         row = QHBoxLayout()
-        self.button(row, 'Preview / closure', self.preview)
-        self.button(row, 'Create COGO lines', self.create_lines)
+        self.button(row, tr('Preview / closure'), self.preview)
+        self.button(row, tr('Create COGO lines'), self.create_lines)
         layout.addLayout(row)
         row = QHBoxLayout()
-        self.button(row, 'Create polygon', self.create_polygon)
-        self.button(row, 'Create corner points', self.create_points)
+        self.button(row, tr('Create polygon'), self.create_polygon)
+        self.button(row, tr('Create corner points'), self.create_points)
         layout.addLayout(row)
-        temporary = QLabel('Outputs are temporary layers. Export them to GeoPackage to keep them. '
-                           'The course table is saved in the QGIS project.')
+        temporary = QLabel(tr('Outputs are temporary layers. Export them to GeoPackage to keep them. '
+                           'The course table is saved in the QGIS project.'))
         temporary.setWordWrap(True)
         layout.addWidget(temporary)
         self.add_course()
         self.setup_legal_tab()
         tools = QWidget()
         tools_layout = QVBoxLayout(tools)
-        self.tabs.addTab(tools, 'Update / Inverse')
-        explanation = QLabel('Update COGO uses the active line layer and selected features only.\n'
+        self.tabs.addTab(tools, tr('Update / Inverse'))
+        explanation = QLabel(tr('Update COGO uses the active line layer and selected features only.\n'
             'It calculates record measurements from geometry using the units, scale and\n'
             'offset on the Traverse tab. The working CRS must match the layer CRS.\n'
             'Supports two-vertex lines and true single circular arcs. All selected\n'
-            'features are validated first. Changes remain unsaved and undoable.')
+            'features are validated first. Changes remain unsaved and undoable.'))
         explanation.setWordWrap(True)
         tools_layout.addWidget(explanation)
-        self.missing = QCheckBox('Fill NULL fields only')
+        self.missing = QCheckBox(tr('Fill NULL fields only'))
         tools_layout.addWidget(self.missing)
-        self.button(tools_layout, 'Update selected COGO lines', self.update_cogo)
-        inverse_hint = QLabel('Inverse: coordinates in the working CRS; results in record units.')
+        self.button(tools_layout, tr('Update selected COGO lines'), self.update_cogo)
+        inverse_hint = QLabel(tr('Inverse: coordinates in the working CRS; results in record units.'))
         inverse_hint.setWordWrap(True)
         tools_layout.addWidget(inverse_hint)
         inverse_form = QFormLayout()
@@ -158,14 +160,14 @@ class CogoDock(QDockWidget):
         for label, widget in zip(['From X', 'From Y', 'To X', 'To Y'], self.inverse_inputs):
             inverse_form.addRow(label, widget)
         tools_layout.addLayout(inverse_form)
-        self.button(tools_layout, 'Calculate inverse', self.calculate_inverse)
+        self.button(tools_layout, tr('Calculate inverse'), self.calculate_inverse)
         self.inverse_result = QLabel()
         self.inverse_result.setWordWrap(True)
         tools_layout.addWidget(self.inverse_result)
         tools_layout.addStretch()
         help_page = QTextBrowser()
         help_page.setHtml(HELP)
-        self.tabs.addTab(help_page, 'Help')
+        self.tabs.addTab(help_page, tr('Help'))
         self.visibilityChanged.connect(self.visibility_changed)
         self._connect_session()
         QgsProject.instance().readProject.connect(self._load_session)
@@ -175,44 +177,46 @@ class CogoDock(QDockWidget):
     def setup_legal_tab(self):
         self.legal_page = QWidget()
         layout = QVBoxLayout(self.legal_page)
-        self.tabs.addTab(self.legal_page, 'Paste description')
-        hint = QLabel('Paste one parcel description, then extract and review every call. '
+        self.tabs.addTab(self.legal_page, tr('Paste description'))
+        hint = QLabel(tr('Paste one parcel description, then extract and review every call. '
             'Use semicolons or “thence” between calls. Set the working CRS and the '
-            'point of beginning on Traverse. Commencement ties are normally excluded.')
+            'point of beginning on Traverse. Commencement ties are normally excluded.'))
         hint.setWordWrap(True)
         layout.addWidget(hint)
         self.legal_text = QPlainTextEdit()
-        self.legal_text.setPlaceholderText('Beginning at a found monument; thence North 0 degrees East, '
+        self.legal_text.setPlaceholderText(tr('Beginning at a found monument; thence North 0 degrees East, '
             '100 feet; thence East, 200 feet; thence South, 100 feet; '
-            'thence West, 200 feet to the point of beginning.')
-        self.legal_text.setAccessibleName('Legal description source text')
+            'thence West, 200 feet to the point of beginning.'))
+        self.legal_text.setAccessibleName(tr('Legal description source text'))
         layout.addWidget(self.legal_text, 1)
-        self.legal_boundary_only = QCheckBox('All calls are boundary (no separate commencement tie)')
-        self.legal_boundary_only.setToolTip('Use when the description says Commence at the boundary start '
-            'and returns to that same point. All calls will be retained; verify this interpretation.')
+        self.legal_boundary_only = QCheckBox(tr('All calls are boundary (no separate commencement tie)'))
+        self.legal_boundary_only.setToolTip(tr('Use when the description says Commence at the boundary start '
+            'and returns to that same point. All calls will be retained; verify this interpretation.'))
         layout.addWidget(self.legal_boundary_only)
-        self.button(layout, 'Extract calls for review', self.extract_legal)
-        self.button(layout, 'Read a deed or document…', self.open_deed)
+        self.button(layout, tr('Extract calls for review'), self.extract_legal)
+        self.button(layout, tr('Read a deed or document…'), self.open_deed)
         self.legal_review = QTableWidget(0, 3)
-        self.legal_review.setHorizontalHeaderLabels(['Extracted call / units', 'Review', 'Source text'])
+        self.legal_review.setHorizontalHeaderLabels([tr('Extracted call / units'), tr('Review'), tr('Source text')])
         self.legal_review.setColumnWidth(0, 180)
         self.legal_review.setColumnWidth(1, 170)
         self.legal_review.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.Stretch)
         self.legal_review.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.legal_review.setWordWrap(True)
-        self.legal_review.setAccessibleName('Extracted legal description calls and unresolved clauses')
+        self.legal_review.setAccessibleName(tr('Extracted legal description calls and unresolved clauses'))
         layout.addWidget(self.legal_review, 2)
-        self.legal_status = QLabel('Nothing extracted yet. Source edits require extraction and review again.')
+        self.legal_status = QLabel(tr('Nothing extracted yet. Source edits require extraction and review again.'))
         self.legal_status.setWordWrap(True)
         layout.addWidget(self.legal_status)
         form = QFormLayout()
         self.legal_units = QComboBox()
-        self.legal_units.addItems(['Choose record units…', 'International feet', 'US survey feet', 'Meters', 'CRS units'])
-        form.addRow('Apply record distance units', self.legal_units)
+        self.legal_units.addItem(tr('Choose record units…'))
+        for unit in ('International feet', 'US survey feet', 'Meters', 'CRS units'):
+            self.legal_units.addItem(tr(unit), unit)
+        form.addRow(tr('Apply record distance units'), self.legal_units)
         layout.addLayout(form)
-        self.legal_checked = QCheckBox('I reviewed the calls, units and point of beginning')
+        self.legal_checked = QCheckBox(tr('I reviewed the calls, units and point of beginning'))
         layout.addWidget(self.legal_checked)
-        self.legal_load = self.button(layout, 'Replace Traverse with reviewed boundary', self.load_legal)
+        self.legal_load = self.button(layout, tr('Replace Traverse with reviewed boundary'), self.load_legal)
         self.legal_rows = []
         self.legal_load.setEnabled(False)
         self.legal_text.textChanged.connect(self.invalidate_legal)
@@ -225,7 +229,7 @@ class CogoDock(QDockWidget):
         self.legal_review.setRowCount(0)
         self.legal_checked.setChecked(False)
         self.legal_load.setEnabled(False)
-        self.legal_status.setText('Source changed. Extract the calls again before loading.')
+        self.legal_status.setText(tr('Source changed. Extract the calls again before loading.'))
 
     def legal_ready(self):
         boundary = [row for row in self.legal_rows if row.phase == 'Boundary']
@@ -243,14 +247,14 @@ class CogoDock(QDockWidget):
                 call = f'{course.kind}: {course.direction}, {course.distance}'
                 if course.kind == 'Curve':
                     call += f' ({course.measure}), R={course.radius}, {course.side}, {course.basis}'
-            status = row.issue or ('Parsed' if course else 'Context: no course')
+            status = tr(row.issue) if row.issue else (tr('Parsed') if course else tr('Context: no course'))
             if row.phase == 'Commencement':
-                status = 'Excluded; start coordinates must be the POB. ' + status
+                status = tr('Excluded; start coordinates must be the POB. ') + status
             index = self.legal_review.rowCount()
             self.legal_review.insertRow(index)
-            summary = f'{row.phase}\n{call}'
+            summary = f'{tr(row.phase)}\n{call}'
             if course:
-                summary += f'\nUnits: {row.unit or "Not stated"}'
+                summary += tr('\nUnits: {}').format(tr(row.unit) if row.unit else tr('Not stated'))
             for col, value in enumerate([summary, status, row.source]):
                 item = QTableWidgetItem(value)
                 item.setToolTip(value)
@@ -261,16 +265,14 @@ class CogoDock(QDockWidget):
         boundary = [row for row in self.legal_rows if row.phase == 'Boundary']
         count = sum(row.course is not None for row in boundary)
         issues = sum(bool(row.issue) for row in boundary)
-        self.legal_status.setText(f'{count} boundary calls extracted; {issues} unresolved clauses. '
-            'Resolve highlighted boundary clauses in the source and extract again. '
-            'Then choose units, review the calls, and load them into Traverse.')
+        self.legal_status.setText(tr('{0} boundary calls extracted; {1} unresolved clauses. Resolve highlighted boundary clauses in the source and extract again. Then choose units, review the calls, and load them into Traverse.').format(count, issues))
 
     def load_legal(self):
         boundary = [row for row in self.legal_rows if row.phase == 'Boundary']
         courses = [row.course for row in boundary if row.course]
         if not courses or any(row.issue for row in boundary) or not self.legal_checked.isChecked():
             raise ValueError('Extract and review all boundary calls before loading.')
-        unit = self.legal_units.currentText()
+        unit = self.legal_units.currentData()
         if self.legal_units.currentIndex() == 0:
             raise ValueError('Choose the record distance units first.')
         for row in boundary:
@@ -288,13 +290,13 @@ class CogoDock(QDockWidget):
         self.table.setRowCount(0)
         for course in courses:
             self.add_course(course)
-        self.units.setCurrentText(unit)
+        self.units.setCurrentIndex(self.units.findData(unit))
         self.adjust.setChecked(False)
         self.target_x.clear()
         self.target_y.clear()
         self.rubber.reset(Qgis.GeometryType.Line)
-        self.report.setPlainText('Reviewed courses loaded. The start point must be the point of beginning. '
-            'Use Preview / closure, then Create corner points. No features have been created.')
+        self.report.setPlainText(tr('Reviewed courses loaded. The start point must be the point of beginning. '
+            'Use Preview / closure, then Create corner points. No features have been created.'))
         self.tabs.setCurrentIndex(0)
 
     def open_deed(self):
@@ -319,7 +321,7 @@ class CogoDock(QDockWidget):
         try:
             callback()
         except (ValueError, OSError, UnicodeError, csv.Error, QgsCsException) as error:
-            QMessageBox.warning(self, 'COGO Workbench', str(error))
+            QMessageBox.warning(self, tr('COGO Workbench'), tr(error))
 
     def settings(self):
         crs = self.crs.crs()
@@ -328,7 +330,7 @@ class CogoDock(QDockWidget):
         meters_per_unit = QgsUnitTypes.fromUnitToUnitFactor(crs.mapUnits(), Qgis.DistanceUnit.Meters)
         if crs.mapUnits() == Qgis.DistanceUnit.Unknown or not math.isfinite(meters_per_unit) or meters_per_unit <= 0:
             raise ValueError('Working CRS must have known linear units.')
-        unit = self.units.currentText()
+        unit = self.units.currentData()
         conversion = 1 if UNITS[unit] is None else UNITS[unit] / meters_per_unit
         return crs, conversion * self.scale.value(), self.offset.value(), unit
 
@@ -337,12 +339,16 @@ class CogoDock(QDockWidget):
         row = self.table.rowCount()
         self.table.insertRow(row)
         choices = {0: ['Line', 'Curve'], 4: ['Arc', 'Chord', 'Delta'], 5: ['R', 'L'], 6: ['Tangent', 'Chord']}
+        turn_names = {'R': tr('Right'), 'L': tr('Left')}
         for col, value in enumerate(vars(course).values()):
             if col in choices:
                 widget = QComboBox()
-                widget.addItems(choices[col])
-                widget.currentTextChanged.connect(self._save_session)
-                widget.setCurrentText(value)
+                for choice in choices[col]:
+                    widget.addItem(turn_names.get(choice, tr(choice)), choice)
+                index = widget.findData(value)
+                if index >= 0:
+                    widget.setCurrentIndex(index)
+                widget.currentIndexChanged.connect(self._save_session)
                 self.table.setCellWidget(row, col, widget)
             else:
                 self.table.setItem(row, col, QTableWidgetItem(value))
@@ -356,7 +362,7 @@ class CogoDock(QDockWidget):
             for col in range(len(HEADERS)):
                 widget = self.table.cellWidget(row, col)
                 item = self.table.item(row, col)
-                values.append(widget.currentText() if widget else item.text().strip() if item else '')
+                values.append(widget.currentData() if widget else item.text().strip() if item else '')
             result.append(Course(*values))
         return result
 
@@ -378,11 +384,16 @@ class CogoDock(QDockWidget):
         dx, dy, error, length, ratio = closure(raw, target)
         segments = bowditch(raw, target) if self.adjust.isChecked() else raw
         end = segments[-1].end
-        self.report.setPlainText(f'Record traverse (before adjustment)\n'
-            f'Length: {length:.6f} CRS units | ΔX: {dx:.6f} | ΔY: {dy:.6f}\n'
-            f'Misclosure: {error:.6f} | Relative closure: {"exact" if math.isinf(ratio) else f"1:{ratio:,.0f}"}\n'
-            f'Output end X: {end[0]:.8f}  Y: {end[1]:.8f}\n'
-            f'Output: {"Bowditch adjusted; record inputs retained on lines" if self.adjust.isChecked() else "unadjusted"}')
+        relative = tr('exact') if math.isinf(ratio) else f'1:{ratio:,.0f}'
+        output = (tr('Bowditch adjusted; record inputs retained on lines')
+                  if self.adjust.isChecked() else tr('unadjusted'))
+        self.report.setPlainText('\n'.join((
+            tr('Record traverse (before adjustment)'),
+            tr('Length: {0:.6f} CRS units | ΔX: {1:.6f} | ΔY: {2:.6f}').format(length, dx, dy),
+            tr('Misclosure: {0:.6f} | Relative closure: {1}').format(error, relative),
+            tr('Output end X: {0:.8f}  Y: {1:.8f}').format(*end),
+            tr('Output: {}').format(output),
+        )))
         return crs, factor, offset, unit, courses, segments
 
     def preview(self):
@@ -407,7 +418,7 @@ class CogoDock(QDockWidget):
         start, end = segments[0].start, segments[-1].end
         gap = math.hypot(end[0] - start[0], end[1] - start[1])
         if gap > self.tolerance.value():
-            raise ValueError(f'Boundary is open by {gap:.8f} CRS units. Correct the calls or adjust to the start point.')
+            raise ValueError(tr('Boundary is open by {:.8f} CRS units. Correct the calls or adjust to the start point.').format(gap))
         ring, gap = _closed_ring(segments, gap)
         curve_polygon = QgsCurvePolygon()
         curve_polygon.setExteriorRing(ring)
@@ -427,7 +438,7 @@ class CogoDock(QDockWidget):
             raise ValueError('Unable to create polygon.')
         layer.updateExtents()
         QgsProject.instance().addMapLayer(layer)
-        self.report.append(f'Polygon area: {polygon.area():.6f} square CRS units. Closing connector: {gap:.8f} CRS units.')
+        self.report.append(tr('Polygon area: {0:.6f} square CRS units. Closing connector: {1:.8f} CRS units.').format(polygon.area(), gap))
 
     def create_points(self):
         crs, _, _, _, _, segments = self.calculate()
@@ -461,26 +472,24 @@ class CogoDock(QDockWidget):
         if count <= 0:
             raise ValueError('Select the COGO line features to update first.')
         answer = QMessageBox.question(
-            self, 'Update COGO',
-            f'Update {count} selected feature(s) on "{layer.name()}"?\n'
-            'Fields such as distance, direction, bearing and side are rewritten. '
-            'Undo is available until you save the layer.',
+            self, tr('Update COGO'),
+            tr('Update {0} selected feature(s) on "{1}"?\nFields such as distance, direction, bearing and side are rewritten. Undo is available until you save the layer.').format(count, layer.name()),
             QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
             QMessageBox.StandardButton.No)
         if answer != QMessageBox.StandardButton.Yes:
             return
         count = update_selected(layer, factor, offset, unit, self.missing.isChecked())
-        self.iface.messageBar().pushSuccess('COGO', f'Updated {count} selected lines. Review edits, then save or roll back in QGIS.')
+        self.iface.messageBar().pushSuccess('COGO', tr('Updated {0} selected lines. Review edits, then save or roll back in QGIS.').format(count))
 
     def calculate_inverse(self):
         _, factor, offset, unit = self.settings()
         values = [number(w.text(), 'Coordinate') for w in self.inverse_inputs]
         direction, distance = inverse(values[:2], values[2:])
         direction = (direction - offset) % 360
-        self.inverse_result.setText(f'{format_bearing(direction)}\nAzimuth: {direction:.10f}°\nDistance: {distance / factor:.8f} {unit}')
+        self.inverse_result.setText(tr('{0}\nAzimuth: {1:.10f}°\nDistance: {2:.8f} {3}').format(format_bearing(direction), direction, distance / factor, unit))
 
     def import_csv(self):
-        path, _ = QFileDialog.getOpenFileName(self, 'Import courses (replaces table)', '', 'CSV (*.csv)')
+        path, _ = QFileDialog.getOpenFileName(self, tr('Import courses (replaces table)'), '', 'CSV (*.csv)')
         if not path:
             return
         with open(path, newline='', encoding='utf-8-sig') as stream:
@@ -503,7 +512,7 @@ class CogoDock(QDockWidget):
     def export_csv(self):
         courses = self.courses()
         traverse((0, 0), courses)
-        path, _ = QFileDialog.getSaveFileName(self, 'Export record courses', '', 'CSV (*.csv)')
+        path, _ = QFileDialog.getSaveFileName(self, tr('Export record courses'), '', 'CSV (*.csv)')
         if path:
             with open(path, 'w', newline='', encoding='utf-8') as stream:
                 writer = csv.DictWriter(stream, fieldnames=CSV_HEADERS)
@@ -551,7 +560,7 @@ class CogoDock(QDockWidget):
             self.restore_tool()
 
     def _connect_session(self):
-        self.units.currentTextChanged.connect(self._save_session)
+        self.units.currentIndexChanged.connect(self._save_session)
         self.scale.valueChanged.connect(self._save_session)
         self.offset.valueChanged.connect(self._save_session)
         self.tolerance.valueChanged.connect(self._save_session)
@@ -568,7 +577,7 @@ class CogoDock(QDockWidget):
             return
         payload = {
             'crs': self.crs.crs().authid(),
-            'units': self.units.currentText(),
+            'units': self.units.currentData(),
             'scale': self.scale.value(),
             'offset': self.offset.value(),
             'x': self.x.text(),
@@ -598,7 +607,7 @@ class CogoDock(QDockWidget):
                 if crs.isValid():
                     self.crs.setCrs(crs)
             if data.get('units') in UNITS:
-                self.units.setCurrentText(data['units'])
+                self.units.setCurrentIndex(self.units.findData(data['units']))
             self.scale.setValue(float(data.get('scale', 1)))
             self.offset.setValue(float(data.get('offset', 0)))
             self.x.setText(str(data.get('x', '0')))

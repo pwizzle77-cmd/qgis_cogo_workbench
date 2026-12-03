@@ -24,6 +24,8 @@ with ZipFile(target, 'w', ZIP_DEFLATED) as archive:
     for path in sorted(plugin.iterdir()):
         if path.is_file() and path.suffix in ('.py', '.txt', '.png'):
             add(archive, path, f'cogo_workbench/{path.name}')
+    for path in sorted((plugin / 'i18n').glob('*.qm')):
+        add(archive, path, f'cogo_workbench/i18n/{path.name}')
     add(archive, root / 'README.md', 'cogo_workbench/README.md')
     add(archive, root / 'LICENSE', 'cogo_workbench/LICENSE')
     for path in sorted((root / 'examples').iterdir()):

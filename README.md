@@ -7,6 +7,9 @@ deed is optional: a local Ollama model never leaves the machine, or xAI (Grok)
 sends page images to `https://api.x.ai` when you set `XAI_API_KEY` or a QGIS
 authentication config. The key is not stored in the plugin.
 
+The interface follows the QGIS locale. English, Dutch, French, German, Italian, Japanese,
+Polish, European Portuguese, Simplified Chinese, Spanish, and Swedish are available.
+
 ## Install
 
 1. In QGIS, open **Plugins → Manage and Install Plugins → Install from ZIP**.

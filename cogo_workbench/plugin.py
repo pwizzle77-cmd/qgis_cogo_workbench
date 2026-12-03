@@ -2,6 +2,7 @@ import os
 
 from qgis.PyQt.QtCore import Qt
 from qgis.PyQt.QtGui import QIcon
+from .i18n import remove_translator, tr
 try:
     from qgis.PyQt.QtGui import QAction
 except ImportError:
@@ -15,9 +16,9 @@ class CogoWorkbench:
 
     def initGui(self):
         self.action = QAction(QIcon(os.path.join(os.path.dirname(__file__), 'icon.png')),
-                              'COGO Workbench', self.iface.mainWindow())
+                              tr('COGO Workbench'), self.iface.mainWindow())
         self.action.triggered.connect(self.show)
-        self.iface.addPluginToVectorMenu('COGO Workbench', self.action)
+        self.iface.addPluginToVectorMenu(tr('COGO Workbench'), self.action)
         self.iface.addToolBarIcon(self.action)
 
     def show(self):
@@ -29,10 +30,17 @@ class CogoWorkbench:
         self.dock.raise_()
 
     def unload(self):
+        try:
+            self._unload_gui()
+        finally:
+            remove_translator(getattr(self, "_translator", None))
+            self._translator = None
+
+    def _unload_gui(self):
         if self.dock is not None:
             self.dock.cleanup()
             self.iface.removeDockWidget(self.dock)
             self.dock.deleteLater()
-        self.iface.removePluginVectorMenu('COGO Workbench', self.action)
+        self.iface.removePluginVectorMenu(tr('COGO Workbench'), self.action)
         self.iface.removeToolBarIcon(self.action)
         self.action.deleteLater()

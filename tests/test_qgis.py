@@ -315,7 +315,21 @@ class LayerTests(unittest.TestCase):
         QgsProject.instance().removeAllMapLayers()
         canvas.deleteLater()
 
-    def session_roundtrip(self, canvas):
+    def test_translated_choices_keep_saved_cogo_values(self):
+        from unittest.mock import patch
+        from cogo_workbench import i18n
+
+        canvas = QgsMapCanvas()
+        with patch.object(i18n, 'qgis_locale', return_value='es_ES'):
+            translator = i18n.install_translator()
+        try:
+            self.assertIsNotNone(translator)
+            self.session_roundtrip(canvas, translated=True)
+        finally:
+            i18n.remove_translator(translator)
+            canvas.deleteLater()
+
+    def session_roundtrip(self, canvas, translated=False):
         from cogo_workbench.dock import CogoDock
 
         class Iface:
@@ -330,7 +344,7 @@ class LayerTests(unittest.TestCase):
         dock.crs.setCrs(self.crs)
         dock.table.setRowCount(0)
         dock.add_course(Course('Line', 'N45E', '100'))
-        dock.units.setCurrentText('US survey feet')
+        dock.units.setCurrentIndex(dock.units.findData('US survey feet'))
         dock.x.setText('500000')
         dock.y.setText('1000000')
         dock.scale.setValue(1.0002)
@@ -342,7 +356,10 @@ class LayerTests(unittest.TestCase):
         dock._load_session()
         self.assertEqual(dock.courses()[0].direction, 'N45E')
         self.assertEqual(dock.courses()[0].distance, '100')
-        self.assertEqual(dock.units.currentText(), 'US survey feet')
+        self.assertEqual(dock.units.currentData(), 'US survey feet')
+        if translated:
+            self.assertNotEqual(dock.units.currentText(), 'US survey feet')
+            self.assertEqual(dock.courses()[0].kind, 'Line')
         self.assertEqual(dock.x.text(), '500000')
         self.assertEqual(dock.crs.crs().authid(), 'EPSG:26917')
         self.assertAlmostEqual(dock.scale.value(), 1.0002)
